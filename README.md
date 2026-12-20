@@ -26,9 +26,24 @@ your bootloader or partition table, so your dual boot is safe.
 
 ## Install
 
-1. Optional, for the drive letter: install [WinFsp](https://github.com/winfsp/winfsp/releases). It's a free, signed user-mode filesystem framework.
-2. Download the latest `LinuxPartitionBrowser-*.zip` from [Releases](../../releases) and unzip it.
-3. Right-click `install.ps1` → **Run with PowerShell**, or run it in a terminal:
+1. Download **`LinuxPartitionBrowser-Setup-x.y.z.exe`** from [Releases](../../releases/latest).
+2. Run it and click **Next → Next → Install → Finish**. On the way you can tick two optional boxes: desktop shortcuts, and mounting the drive automatically at sign-in.
+3. Optional, for the drive letter: install [WinFsp](https://github.com/winfsp/winfsp/releases). It's a free, signed component, and setup offers to open its download page if it's missing.
+
+This adds two Start menu entries:
+
+- **Linux Partition Browser** opens the browser window.
+- **Mount Linux drive (L)** mounts the partition read-only as `L:` and adds a tray icon. Right-click the icon → *Unmount and exit*.
+
+To uninstall, go to *Settings → Apps → Installed apps → Linux Partition Browser → Uninstall*.
+
+> Windows SmartScreen may show "Windows protected your PC" because the installer isn't code-signed.
+> Click **More info → Run anyway**, or build it yourself from source (see below).
+
+<details>
+<summary>Portable / scripted install (no wizard)</summary>
+
+Download `LinuxPartitionBrowser-portable-*.zip`, unzip it, and run:
 
 ```powershell
 .\install.ps1                      # Start menu shortcuts
@@ -36,12 +51,9 @@ your bootloader or partition table, so your dual boot is safe.
 .\install.ps1 -AtLogon             # mount automatically at sign-in, with no UAC prompt
 ```
 
-This installs to `C:\Program Files\LinuxPartitionBrowser` and adds two Start menu entries:
-
-- **Linux Partition Browser** opens the browser window.
-- **Mount Linux drive (L:)** mounts the partition read-only and adds a tray icon. Right-click the icon → *Unmount and exit*.
-
-To remove everything, run `uninstall.ps1` from the install folder.
+You can also just run `LinuxPartitionBrowser.exe` directly without installing anything.
+Run `uninstall.ps1` from the install folder to remove it.
+</details>
 
 > **Why admin?** Reading a raw partition requires administrator rights on Windows. The disk is still
 > opened read-only. That's also why the app installs under Program Files: an elevated program must
@@ -82,6 +94,7 @@ The code is in three files:
 | `src/Ext4Reader.cs` | Raw disk access, partition discovery and the read-only ext2/3/4 parser |
 | `src/DriveMount.cs` | The WinFsp read-only filesystem (drive letter) |
 | `src/MainForm.cs` | The window, copy-out and tray mode |
+| `installer/setup.iss` | The setup wizard ([Inno Setup](https://jrsoftware.org/isinfo.php)), built by CI |
 
 You can test without touching a real disk: `LinuxPartitionBrowser.exe path\to\ext4.img`.
 
