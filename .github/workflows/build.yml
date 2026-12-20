@@ -7,7 +7,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write   # needed to attach the zip to a release on tag pushes
+  contents: write   # needed to attach files to a release on tag pushes
 
 jobs:
   build:
@@ -15,30 +15,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install WinFsp (build-time reference only)
-        run: choco install winfsp -y --no-progress
+      - name: Install WinFsp (build-time reference only) and Inno Setup
+        run: choco install winfsp innosetup -y --no-progress
 
       - name: Build
         shell: powershell
         run: .\build.ps1
 
-      - name: Package
+      - name: Package (setup wizard + portable zip)
         shell: powershell
         run: |
-          $ver = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
-          New-Item -ItemType Directory dist | Out-Null
-          Copy-Item LinuxPartitionBrowser.exe, install.ps1, uninstall.ps1, README.md, LICENSE dist\
-          Compress-Archive dist\* "LinuxPartitionBrowser-$ver.zip"
-          "ZIP=LinuxPartitionBrowser-$ver.zip" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $tag = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
+          $ver = $tag.TrimStart('v')
+          New-Item -ItemType Directory dist, portable | Out-Null
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe not found' }
+          & $iscc.FullName "/DMyAppVersion=$ver" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
+          Copy-Item LinuxPartitionBrowser.exe, install.ps1, uninstall.ps1, README.md, LICENSE portable\
+          Compress-Archive portable\* "dist\LinuxPartitionBrowser-portable-$tag.zip"
+          Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
           name: LinuxPartitionBrowser
-          path: ${{ env.ZIP }}
+          path: dist/*
 
       - name: Attach to release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.ZIP }}
+          files: dist/*
           generate_release_notes: true
