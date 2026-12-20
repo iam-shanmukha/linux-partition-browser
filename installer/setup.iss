@@ -32,6 +32,9 @@ OutputBaseFilename=LinuxPartitionBrowser-Setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
+; Restart Manager would relaunch the app as the non-elevated user, which fails (the app needs admin).
+; The "Launch" checkbox on the last page starts it correctly instead.
+RestartApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "Create desktop shortcuts"; GroupDescription: "Shortcuts:"; Flags: unchecked
@@ -50,15 +53,23 @@ Name: "{autodesktop}\Mount Linux drive (L)"; Filename: "{app}\{#MyAppExe}"; Para
 
 [Run]
 ; The optional sign-in task is created in [Code] (CurStepChanged); this removes it when the box is unticked.
-Filename: "{sys}\schtasks.exe"; Parameters: "/delete /f /tn ""{#MyTaskName}"""; Flags: runhidden; Tasks: not automount
-; The app's manifest requires administrator, and postinstall entries run as the non-elevated user, so a plain
-; CreateProcess fails with error 740. shellexec goes through ShellExecute, which shows the UAC prompt instead.
-Filename: "{app}\{#MyAppExe}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent shellexec
+Filename: "{sys}\schtasks.exe"; Parameters: "/delete /f /tn ""{#MyTaskName}"""; Flags: runhidden; Tasks: not automount; Check: MountTaskExists
+; runascurrentuser: the app requires administrator (raw disk access). Post-install entries otherwise run as the
+; original non-elevated user, which fails with "CreateProcess failed; code 740".
+Filename: "{app}\{#MyAppExe}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/delete /f /tn ""{#MyTaskName}"""; Flags: runhidden; RunOnceId: "DelMountTask"
 
 [Code]
+function MountTaskExists(): Boolean;
+var
+  Code: Integer;
+begin
+  // schtasks /query exits 0 only if the task exists
+  Result := Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "{#MyTaskName}"', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
 function WinFspInstalled(): Boolean;
 begin
   Result := RegKeyExists(HKLM32, 'SOFTWARE\WinFsp');
