@@ -1,12 +1,8 @@
-// Version resource: Windows shows these names in Task Manager, file properties,
-// and the installer's "applications using files" list.
 using System.Reflection;
 
+// These become the exe's version resource. Without a FileDescription, Windows (Restart Manager, Task Manager)
+// has no name for the hidden --mount tray process, so the installer's "close these applications" list showed a blank row.
 [assembly: AssemblyTitle("Linux Partition Browser")]
-[assembly: AssemblyDescription("Linux Partition Browser")]
+[assembly: AssemblyDescription("Browse a Linux (ext4) partition from Windows, read-only")]
 [assembly: AssemblyProduct("Linux Partition Browser")]
 [assembly: AssemblyCompany("Shanmukha Vishnu")]
-[assembly: AssemblyCopyright("Copyright (c) 2026 Shanmukha Vishnu. MIT License.")]
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyFileVersion("1.1.1.0")]
-[assembly: AssemblyInformationalVersion("1.1.1")]
