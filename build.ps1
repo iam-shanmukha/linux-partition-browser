@@ -9,6 +9,6 @@ $fspDll = Join-Path $winfsp 'bin\winfsp-msil.dll'
 & $csc /nologo /target:winexe /optimize+ /platform:anycpu /out:"$root\LinuxPartitionBrowser.exe" `
     /win32manifest:"$root\src\app.manifest" /win32icon:"$root\src\app.ico" `
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:"$fspDll" `
-    "$root\src\Ext4Reader.cs" "$root\src\MainForm.cs" "$root\src\DriveMount.cs"
+    "$root\src\Ext4Reader.cs" "$root\src\MainForm.cs" "$root\src\DriveMount.cs" "$root\src\AssemblyInfo.cs"
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 Write-Host "Built $root\LinuxPartitionBrowser.exe"
