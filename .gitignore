@@ -1,0 +1,5 @@
+# build output (CI attaches the exe to releases)
+*.exe
+*.pdb
+dist/
+*.zip
